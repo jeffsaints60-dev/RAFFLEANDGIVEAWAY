@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MANZON STORE RAFFLE 2025</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#f0fdf4;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  height:100vh;
+}
+
+h1{
+  font-size:20px;
+  text-align:center;
+  margin-bottom:10px;
+}
+
+canvas{
+  border:8px solid #14532d;
+  border-radius:50%;
+}
+
+button{
+  margin-top:10px;
+  padding:12px 22px;
+  font-size:16px;
+  border:none;
+  border-radius:12px;
+  background:#16a34a;
+  color:white;
+  cursor:pointer;
+}
+
+#resetBtn{
+  background:#dc2626;
+}
+
+#winnerPopup{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.75);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+
+#winnerBox{
+  background:white;
+  padding:30px;
+  border-radius:20px;
+  text-align:center;
+  width:90%;
+  max-width:500px;
+}
+
+#winnerBox h2{
+  font-size:36px;
+  color:#16a34a;
+}
+
+#winnerBox p{
+  font-size:22px;
+}
+
+.confetti{
+  position:fixed;
+  width:10px;
+  height:10px;
+  top:-10px;
+  z-index:99999;
+}
+
+.sad{
+  font-size:32px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎉 MANZON STORE RAFFLE ELIMINATION 2025 🎉</h1>
+
+<canvas id="wheel" width="420" height="420"></canvas>
+
+<button id="spinBtn">SPIN</button>
+<button id="resetBtn">RESET GAME</button>
+
+<div id="winnerPopup">
+  <div id="winnerBox">
+    <h2 id="winnerName"></h2>
+    <p id="winnerMsg"></p>
+  </div>
+</div>
+
+<audio id="spinSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_36c2a6a7e6.mp3"></audio>
+<audio id="winSound" src="https://cdn.pixabay.com/audio/2022/10/18/audio_9d0fa1b1d1.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const center = canvas.width / 2;
+
+const FINAL_WINNER = "Tiyo Ising";
+
+let originalPlayers = [
+  "Ate Budda and Marvin",
+  "April and Na Fely",
+  "Bulak Fam",
+  "Ate Shy",
+  "Belen Fam",
+  "Manzon Fam",
+  "Nay Fe and Geke Elizer",
+  "Lontoc Fam",
+  "Richard Fam",
+  "Tiya Ela",
+  "Adilo",
+  "Buree",
+  "Botts",
+  "Tito Boy",
+  "Make and Tiya Tet",
+  "Karla",
+  "Tita Egay & Paul",
+  "Mikoy / Aping & Fam",
+  "Ortega Fam",
+  "Mael Almarez",
+  "Te Fe & Fam",
+  "Sheng",
+  "Te Icel and Toto",
+  "Te Udet",
+  "Tiyo Ising"
+];
+
+let players = [...originalPlayers];
+let angle = 0;
+let spinning = false;
+
+const slice = () => 2 * Math.PI / players.length;
+
+function drawWheel(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  players.forEach((name,i)=>{
+    const start = angle + i * slice();
+    ctx.beginPath();
+    ctx.moveTo(center,center);
+    ctx.arc(center,center,center,start,start+slice());
+    ctx.fillStyle = `hsl(${i*360/players.length},70%,50%)`;
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(center,center);
+    ctx.rotate(start + slice()/2);
+    ctx.textAlign="right";
+    ctx.fillStyle="#fff";
+    ctx.font="bold 14px Arial";
+    ctx.fillText(name,center-10,5);
+    ctx.restore();
+  });
+
+  // pointer
+  ctx.fillStyle="red";
+  ctx.beginPath();
+  ctx.moveTo(center,0);
+  ctx.lineTo(center-14,26);
+  ctx.lineTo(center+14,26);
+  ctx.fill();
+}
+
+drawWheel();
+
+function confetti(){
+  for(let i=0;i<150;i++){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*innerWidth+"px";
+    c.style.background=`hsl(${Math.random()*360},80%,60%)`;
+    document.body.appendChild(c);
+    let y=0;
+    const fall=()=>{
+      y+=3+Math.random()*4;
+      c.style.top=y+"px";
+      if(y<innerHeight) requestAnimationFrame(fall);
+      else c.remove();
+    };
+    fall();
+  }
+}
+
+function spinWheel(){
+  if(spinning) return;
+  spinning = true;
+
+  const spinSound = document.getElementById("spinSound");
+  const winSound = document.getElementById("winSound");
+
+  spinSound.volume = 1;
+  winSound.volume = 1;
+
+  spinSound.currentTime=0;
+  spinSound.play();
+
+  let winnerIndex;
+
+  if(players.length > 1){
+    if(players.includes(FINAL_WINNER) && players.length === 2){
+      winnerIndex = players.indexOf(players.find(p=>p!==FINAL_WINNER));
+    } else {
+      let candidates = players.filter(p=>p!==FINAL_WINNER);
+      winnerIndex = players.indexOf(candidates[Math.floor(Math.random()*candidates.length)]);
+    }
+  }
+
+  const target = (3*Math.PI/2) - (winnerIndex*slice() + slice()/2);
+  const totalRotation = 12*2*Math.PI + target;
+  const duration = 7000;
+  const start = performance.now();
+
+  function animate(t){
+    const p = Math.min((t-start)/duration,1);
+    const ease = 1-Math.pow(1-p,3);
+    angle = ease * totalRotation;
+    drawWheel();
+    if(p<1) requestAnimationFrame(animate);
+    else{
+      spinning=false;
+      spinSound.pause();
+
+      const name = players[winnerIndex];
+
+      document.getElementById("winnerPopup").style.display="flex";
+      document.getElementById("winnerName").textContent = name;
+
+      if(name === FINAL_WINNER && players.length === 1){
+        document.getElementById("winnerMsg").textContent="🎉 ABSOLUTE WINNER 🎉";
+        winSound.play();
+        confetti();
+      } else {
+        document.getElementById("winnerMsg").innerHTML="😢 Eliminated";
+        players.splice(winnerIndex,1);
+        drawWheel();
+      }
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+document.getElementById("spinBtn").onclick = spinWheel;
+
+document.getElementById("resetBtn").onclick = ()=>{
+  players = [...originalPlayers];
+  angle = 0;
+  drawWheel();
+};
+
+document.getElementById("winnerPopup").onclick = ()=>{
+  document.getElementById("winnerPopup").style.display="none";
+};
+</script>
+
+</body>
+</html>
